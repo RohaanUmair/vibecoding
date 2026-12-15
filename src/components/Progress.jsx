@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { form } from "./Profiles";
+import { Star, CalendarDays } from "lucide-react";
 
 const subscribe = () => () => {};
 function LocalTime({ starts }) {
@@ -192,19 +193,36 @@ function Lesson({ lesson: l, e, me, busy, submit }) {
     </div>
   );
 }
-export function Confirmed({ exchanges, people, me }) {
+export function Confirmed({ exchanges, people, me, now }) {
   const sessions = exchanges
     .filter((e) => e.status === "accepted")
     .flatMap((e) =>
       e.lessons
-        .filter((l) => l.status === "confirmed")
+        .filter(
+          (l) => l.status === "confirmed" && l.starts + l.minutes * 60000 > now,
+        )
         .map((lesson) => ({ lesson, e })),
     )
     .sort((a, b) => a.lesson.starts - b.lesson.starts);
-  if (!sessions.length) return null;
+  if (!sessions.length)
+    return exchanges.some((e) => e.status === "accepted") ? (
+      <Link
+        className="panel row gap-3 flex-wrap"
+        href="/exchanges?tab=accepted"
+      >
+        <strong className="inline">
+          <CalendarDays />
+          No upcoming sessions
+        </strong>
+        <span className="inline">Plan a session →</span>
+      </Link>
+    ) : null;
   return (
     <section className="stack">
-      <h3>Confirmed sessions</h3>
+      <h3 className="inline">
+        <CalendarDays />
+        Upcoming sessions
+      </h3>
       {sessions.map(({ lesson, e }) => (
         <div className="panel stack" key={lesson.id}>
           <Link className="inline" href={"/exchanges#exchange-" + e.id}>
@@ -219,6 +237,43 @@ export function Confirmed({ exchanges, people, me }) {
         </div>
       ))}
     </section>
+  );
+}
+function Rating() {
+  const [rating, set] = useState(0);
+  const [hover, preview] = useState(0);
+  return (
+    <fieldset>
+      <legend className="font-bold">Rate your partner</legend>
+      <div className="flex items-center" onMouseLeave={() => preview(0)}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <label
+            className="cursor-pointer p-1.5"
+            key={n}
+            onMouseEnter={() => preview(n)}
+          >
+            <input
+              className="sr-only peer"
+              type="radio"
+              name="stars"
+              value={n}
+              required
+              aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+              checked={n === rating}
+              onChange={() => set(n)}
+            />
+            <Star
+              aria-hidden
+              size={30}
+              strokeWidth={1.6}
+              className="peer-focus-visible:outline-2 rounded-sm"
+              fill={n <= (hover || rating) ? "#ffdf7e" : "white"}
+            />
+          </label>
+        ))}
+        <span className="text-sm">{rating ? `${rating}/5` : ""}</span>
+      </div>
+    </fieldset>
   );
 }
 export function Progress(props) {
@@ -244,19 +299,7 @@ export function Progress(props) {
               submit("review", { ...data, id: e.id }, "Review published"),
             )}
           >
-            <label>
-              Rate your partner
-              <select name="stars" defaultValue="" required>
-                <option value="" disabled>
-                  Choose a rating
-                </option>
-                {[5, 4, 3, 2, 1].map((n) => (
-                  <option key={n} value={n}>
-                    {n} · {"★".repeat(n)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Rating />
             <label>
               Public feedback (optional)
               <textarea name="feedback" maxLength={600} />

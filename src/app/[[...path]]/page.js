@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { profiles, student } from "@/lib/db.mjs";
+import { db, profiles, student } from "@/lib/db.mjs";
 import { circlesFor, exchangesFor, reputation } from "@/lib/activity.mjs";
 import { rank } from "@/lib/matches";
 import App from "@/components/App";
@@ -43,10 +43,27 @@ export default async function Page({ params, searchParams }) {
     me = all.find((p) => p.id === id) || null;
   const target = Number(path[1] || id);
   if (view === "profile" && !all.some((p) => p.id === target)) notFound();
-  const exchanges =
-    id && ["dashboard", "exchanges", "profile"].includes(view)
-      ? exchangesFor(id)
-      : [];
+  let exchanges = [];
+  if (id && ["dashboard", "exchanges"].includes(view))
+    exchanges = exchangesFor(id);
+  else if (id && ["profile", "explore", "matches"].includes(view)) {
+    exchanges = db
+      .prepare(
+        `SELECT id,sender,recipient,status FROM exchanges
+      WHERE (sender=? OR recipient=?) AND status IN ('accepted','pending')`,
+      )
+      .all(id, id);
+  }
+  const counts = id
+    ? db
+        .prepare(
+          `SELECT
+    (SELECT count(*) FROM exchanges WHERE recipient=? AND status='pending') incoming,
+    (SELECT count(*) FROM circle_members m JOIN circles c ON c.id=m.circle
+     WHERE m.student=? AND m.decision='pending' AND c.status='pending') invites`,
+        )
+        .get(id, id)
+    : {};
   return (
     <App
       key={path.join("/") + JSON.stringify(query)}
@@ -57,6 +74,10 @@ export default async function Page({ params, searchParams }) {
       circles={view === "circles" ? circlesFor(id, all) : null}
       reputation={view === "profile" ? reputation(target) : null}
       exchanges={exchanges}
+      counts={counts}
+      setup={query.setup === "1"}
+      tab={String(query.tab || "")}
+      now={new Date().getTime()}
       category={String(query.category || "")}
     />
   );

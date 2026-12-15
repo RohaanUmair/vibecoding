@@ -65,18 +65,27 @@ function Flow({ members, me }) {
   );
 }
 function Circle({ circle, students, me, submit, busy }) {
-  const members = circle.members.map((m) => ({
+  const start = circle.members.findIndex((m) => m.student === me.id);
+  const members = [
+    ...circle.members.slice(start),
+    ...circle.members.slice(0, start),
+  ].map((m) => ({
     ...m,
     person: students.get(m.student),
   }));
-  const index = members.findIndex((m) => m.student === me.id);
-  const mine = members[index],
-    next = members[(index + 1) % 3],
-    previous = members[(index + 2) % 3];
+  const [mine, next, previous] = members;
+  const accepted = members.filter((m) => m.decision === "accepted").length;
   const vote = (status) =>
     submit("vote", { id: circle.id, status }, "Invitation " + status);
   return (
-    <article className="panel stack">
+    <article
+      className={
+        "panel stack " +
+        (circle.status === "pending" && mine.decision === "pending"
+          ? "attention"
+          : "")
+      }
+    >
       <div className="row">
         <h3>{circle.id ? `Circle #${circle.id}` : "Three-way match"}</h3>
         {circle.id && (
@@ -94,19 +103,53 @@ function Circle({ circle, students, me, submit, busy }) {
           </span>
         )}
       </div>
+      <p>
+        You teach <b>{mine.skill}</b> to {next.person.name} and learn{" "}
+        <b>{previous.skill}</b> from {previous.person.name}.
+      </p>
       <Flow members={members} me={me} />
       <ol className="grid gap-2 text-sm">
         {members.map(({ student, person, skill }, i) => (
           <li key={student} className="rounded-xl bg-stone-100 p-3">
-            {person.name} <b>→ {skill} →</b> {members[(i + 1) % 3].person.name}
+            <b>{person.id === me.id ? "You" : person.name}</b> · Teaches {skill}{" "}
+            · Learns {members[(i + 2) % 3].skill}
           </li>
         ))}
       </ol>
-      <p>
-        You teach <b>{mine.skill}</b> to {next.person.name} and learn{" "}
-        <b>{previous.skill}</b> from {previous.person.name}. {next.person.name}{" "}
-        completes the loop by teaching {next.skill} to {previous.person.name}.
-      </p>
+      {!!circle.id && (
+        <div className="space-y-2">
+          <strong>{accepted} of 3 accepted</strong>
+          <div className="flex gap-2" aria-hidden>
+            {members.map((m) => (
+              <span
+                key={m.student}
+                className={
+                  "h-2 grow rounded-full " +
+                  (m.decision === "accepted"
+                    ? "bg-emerald-600"
+                    : m.decision === "declined"
+                      ? "bg-orange-400"
+                      : "bg-stone-200")
+                }
+              />
+            ))}
+          </div>
+          <p>
+            {circle.status === "active"
+              ? "Everyone agreed. Open a partner’s profile to review their learning goals."
+              : circle.status === "declined"
+                ? "This circle is closed. Try another recommendation."
+                : mine.decision === "pending"
+                  ? "Your turn: accept or decline this invitation."
+                  : "Waiting for " +
+                    members
+                      .filter((m) => m.decision === "pending")
+                      .map((m) => m.person.name)
+                      .join(" and ") +
+                    "."}
+          </p>
+        </div>
+      )}
       {!circle.id ? (
         <button
           className="btn primary mt-auto"
@@ -124,10 +167,6 @@ function Circle({ circle, students, me, submit, busy }) {
       ) : (
         circle.status === "pending" && (
           <>
-            <strong>
-              {members.filter((m) => m.decision === "accepted").length} of 3
-              accepted
-            </strong>
             {mine.decision === "pending" && (
               <div className="flex gap-3">
                 <button
@@ -135,14 +174,14 @@ function Circle({ circle, students, me, submit, busy }) {
                   disabled={busy}
                   onClick={() => vote("accepted")}
                 >
-                  Accept
+                  Accept invitation
                 </button>
                 <button
                   className="btn"
                   disabled={busy}
                   onClick={() => vote("declined")}
                 >
-                  Decline
+                  Decline invitation
                 </button>
               </div>
             )}
@@ -162,12 +201,37 @@ export default function Circles(props) {
   return (
     <section className="stack">
       <h2>Skill Circles</h2>
-      <p>
-        Teach one student and learn from another. Proposing counts as your
-        acceptance. The circle activates when all three agree.
-      </p>
+      <aside className="panel circle-callout space-y-2">
+        <h3>Three students, three skills</h3>
+        <p>
+          If the person you teach can’t teach you back, a third student can
+          complete the loop. Follow the arrows from teacher to learner.
+        </p>
+        <strong>Choose a circle → Propose it → Both partners accept</strong>
+        <p className="text-sm">
+          Proposing counts as your acceptance. Everyone must agree before the
+          circle starts.
+        </p>
+      </aside>
       {[
-        [`Your circles`, saved],
+        [
+          "Your circles",
+          [...saved].sort(
+            (a, b) =>
+              Number(
+                b.status === "pending" &&
+                  b.members.some(
+                    (m) => m.student === me.id && m.decision === "pending",
+                  ),
+              ) -
+              Number(
+                a.status === "pending" &&
+                  a.members.some(
+                    (m) => m.student === me.id && m.decision === "pending",
+                  ),
+              ),
+          ),
+        ],
         ["Recommended circles", suggestions],
       ].map(([title, list]) => (
         <section key={title} className="stack">
@@ -188,7 +252,7 @@ export default function Circles(props) {
           ) : (
             <p>
               {list === saved ? (
-                "No proposals yet."
+                "Invitations and proposals will appear here. Check your recommendations below."
               ) : (
                 <>
                   No new loops yet.{" "}
