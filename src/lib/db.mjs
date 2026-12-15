@@ -235,6 +235,17 @@ db.transaction(() => {
   db.pragma("user_version = 2");
 }).immediate();
 
+// Earlier demo accounts used initials. Keep every existing avatar selection.
+db.transaction(() => {
+  if (db.pragma("user_version", { simple: true }) >= 3) return;
+  db.prepare(
+    `UPDATE students SET avatar = CASE email
+    WHEN 'iris@skillloop.test' THEN 17 WHEN 'kai@skillloop.test' THEN 18
+    ELSE 1 + ((id-1) % 30) END WHERE avatar=0`,
+  ).run();
+  db.pragma("user_version = 3");
+}).immediate();
+
 export function student(token) {
   return db
     .prepare("SELECT student FROM sessions WHERE token=? AND expires>?")

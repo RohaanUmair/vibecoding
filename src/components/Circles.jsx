@@ -1,9 +1,10 @@
-import Link from "next/link";
+import Link from "./Link";
 import { Avatar } from "./Profiles";
 
-function Flow({ members, me }) {
+export function Flow({ members, me }) {
+  const Participant = me ? Link : "div";
   return (
-    <div className="relative mx-auto w-full max-w-sm aspect-[6/5] min-h-60 mb-4">
+    <div className="relative mx-auto w-full min-w-0 max-w-sm aspect-[6/5] min-h-60 mb-4">
       <svg
         aria-hidden="true"
         viewBox="0 0 300 250"
@@ -33,9 +34,9 @@ function Flow({ members, me }) {
         </span>
       ))}
       {members.map(({ person, decision }, i) => (
-        <Link
+        <Participant
           key={person.id}
-          href={"/profile/" + person.id}
+          href={me ? "/profile/" + person.id : undefined}
           className={
             "absolute flex flex-col items-center gap-1 text-center text-sm font-bold w-[40%] " +
             ["top-0 left-[30%]", "top-1/2 right-0", "top-1/2 left-0"][i]
@@ -43,7 +44,7 @@ function Flow({ members, me }) {
         >
           <Avatar p={person} size={44} />
           <span className="truncate max-w-full">
-            {person.id === me.id ? "You" : person.name}
+            {person.id === me?.id ? "You" : person.name}
           </span>
           {decision && (
             <span
@@ -59,7 +60,7 @@ function Flow({ members, me }) {
               {decision}
             </span>
           )}
-        </Link>
+        </Participant>
       ))}
     </div>
   );
@@ -103,28 +104,15 @@ function Circle({ circle, students, me, submit, busy }) {
           </span>
         )}
       </div>
-      <p>
-        You teach <b>{mine.skill}</b> to {next.person.name} and learn{" "}
-        <b>{previous.skill}</b> from {previous.person.name}.
-      </p>
-      <Flow members={members} me={me} />
-      <ol className="grid gap-2 text-sm">
-        {members.map(({ student, person, skill }, i) => (
-          <li key={student} className="rounded-xl bg-stone-100 p-3">
-            <b>{person.id === me.id ? "You" : person.name}</b> · Teaches {skill}{" "}
-            · Learns {members[(i + 2) % 3].skill}
-          </li>
-        ))}
-      </ol>
       {!!circle.id && (
-        <div className="space-y-2">
-          <strong>{accepted} of 3 accepted</strong>
+        <div className="space-y-2" role="status">
+          <strong className="text-lg">{accepted} of 3 accepted</strong>
           <div className="flex gap-2" aria-hidden>
             {members.map((m) => (
               <span
                 key={m.student}
                 className={
-                  "h-2 grow rounded-full " +
+                  "h-2.5 grow rounded-full transition-colors " +
                   (m.decision === "accepted"
                     ? "bg-emerald-600"
                     : m.decision === "declined"
@@ -150,6 +138,20 @@ function Circle({ circle, students, me, submit, busy }) {
           </p>
         </div>
       )}
+      <p>
+        You teach <b>{mine.skill}</b> to {next.person.name} and learn{" "}
+        <b>{previous.skill}</b> from {previous.person.name}.
+      </p>
+      <Flow members={members} me={me} />
+      <ol className="grid gap-2 text-sm">
+        {members.map(({ student, person, skill }, i) => (
+          <li key={student} className="rounded-xl bg-stone-100 p-3">
+            <b>{person.id === me.id ? "You" : person.name}</b> ·{" "}
+            {i === 0 ? "Teach" : "Teaches"} {skill} ·{" "}
+            {i === 0 ? "Learn" : "Learns"} {members[(i + 2) % 3].skill}
+          </li>
+        ))}
+      </ol>
       {!circle.id ? (
         <button
           className="btn primary mt-auto"
@@ -202,10 +204,10 @@ export default function Circles(props) {
     <section className="stack">
       <h2>Skill Circles</h2>
       <aside className="panel circle-callout space-y-2">
-        <h3>Three students, three skills</h3>
+        <h3>Three students. Three skills. Everyone learns.</h3>
         <p>
-          If the person you teach can’t teach you back, a third student can
-          complete the loop. Follow the arrows from teacher to learner.
+          Teach one student and learn from another. Follow each arrow from
+          teacher to learner.
         </p>
         <strong>Choose a circle → Propose it → Both partners accept</strong>
         <p className="text-sm">

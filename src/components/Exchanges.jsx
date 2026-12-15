@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./Link";
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Inbox, ArrowRight } from "lucide-react";
 import {

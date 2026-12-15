@@ -1,26 +1,68 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "./Link";
 import { useState } from "react";
-import { Plus, X, ArrowRight } from "lucide-react";
+import { Plus, X, ArrowRight, Check } from "lucide-react";
+import { avatarCount, avatarPath } from "@/lib/avatars";
 
 export function Avatar({ p, size = 56 }) {
-  return p.avatar ? (
+  return (
     <Image
       unoptimized
-      src={`/people/${p.avatar}.jpg`}
+      src={avatarPath(p.avatar)}
       alt={p.name}
       width={size}
       height={size}
       style={{ height: size, width: size }}
       className="rounded-full object-cover"
     />
-  ) : (
-    <span
-      style={{ width: size, height: size }}
-      className="rounded-full bg-orange-200 grid place-items-center font-bold"
-    >
-      {p.name.slice(0, 1).toUpperCase()}
-    </span>
+  );
+}
+function AvatarPicker({ value, onChange }) {
+  const [expanded, expand] = useState(false);
+  const choices = Array.from({ length: avatarCount }, (_, i) => i + 1);
+  const visible = expanded
+    ? choices
+    : [...choices.slice(0, 5), value > 6 ? value : 6];
+  return (
+    <fieldset className="min-w-0">
+      <legend className="font-bold">Choose your avatar</legend>
+      <div className="grid grid-cols-6 gap-2 sm:gap-3 my-3">
+        {visible.map((id) => (
+          <label key={id} className="avatar-option" title={`Avatar ${id}`}>
+            <input
+              type="radio"
+              name="avatar"
+              className="sr-only"
+              checked={value === id}
+              onChange={() => onChange(id)}
+              value={id}
+              aria-label={`Avatar ${id}`}
+            />
+            <Image
+              unoptimized
+              alt=""
+              width={80}
+              height={80}
+              className="rounded-full w-full"
+              src={avatarPath(id)}
+            />
+            {value === id && (
+              <span>
+                <Check aria-hidden size={12} strokeWidth={3} />
+              </span>
+            )}
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="underline font-semibold text-sm"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+      >
+        {expanded ? "Show fewer avatars" : `Show all ${avatarCount} avatars`}
+      </button>
+    </fieldset>
   );
 }
 export function form(handler) {
@@ -31,6 +73,7 @@ export function form(handler) {
 }
 export function Account({ view, busy, submit }) {
   const login = view === "login";
+  const [avatar, setAvatar] = useState(1);
   const send = (data) =>
     submit(
       view,
@@ -47,6 +90,7 @@ export function Account({ view, busy, submit }) {
           : "Next, choose what you can teach and what you’d like to learn."}
       </p>
       <form onSubmit={form(send)} className="stack">
+        {!login && <AvatarPicker value={avatar} onChange={setAvatar} />}
         {!login && (
           <label>
             Name
@@ -98,7 +142,7 @@ export function Account({ view, busy, submit }) {
                 })
               }
             >
-              <Avatar p={{ name, avatar: i < 2 ? i + 1 : 0 }} size={30} />
+              <Avatar p={{ name, avatar: [1, 2, 17, 18][i] }} size={30} />
               Log in as {name}
             </button>
           ))}
@@ -239,6 +283,33 @@ export function Edit({ me, submit, busy, people, setup }) {
         <span className="eyebrow self-start" role="status">
           Step {step + 1} of 3
         </span>
+        <ol aria-label="Profile setup" className="flex gap-2 text-sm">
+          {["Teach", "Learn", "Find partners"].map((label, i) => {
+            const ready = i < 2 && skills[kinds[i]].length > 0;
+            return (
+              <li
+                key={label}
+                aria-current={step === i ? "step" : undefined}
+                className={
+                  "flex-1 " + (step === i ? "font-extrabold" : "text-stone-600")
+                }
+              >
+                <div
+                  className={
+                    "h-2 rounded-full mb-2 transition-colors " +
+                    (ready
+                      ? "bg-emerald-600"
+                      : step === i
+                        ? "bg-[#ff7045]"
+                        : "bg-stone-200")
+                  }
+                />
+                {ready && "✓ "}
+                {label}
+              </li>
+            );
+          })}
+        </ol>
         <h2>
           {
             [
@@ -321,28 +392,7 @@ export function Edit({ me, submit, busy, people, setup }) {
         your own and press Add.
       </p>
       {kinds.map(picker)}
-      <details>
-        <summary className="cursor-pointer font-bold">
-          <div className="inline-flex gap-3 items-center align-middle">
-            <Avatar p={{ ...me, avatar }} /> Change avatar
-          </div>
-        </summary>
-        <div className="flex flex-wrap gap-3 mt-4">
-          {Array.from({ length: 17 }, (_, i) => (
-            <button
-              key={i}
-              aria-label={`Avatar ${i}`}
-              type="button"
-              className={
-                avatar === i ? "rounded-full ring-3 ring-orange-500" : ""
-              }
-              onClick={() => set(i)}
-            >
-              <Avatar p={{ ...me, avatar: i }} size={40} />
-            </button>
-          ))}
-        </div>
-      </details>
+      <AvatarPicker value={avatar} onChange={set} />
       {["name", "university", "department", "semester"].map((k) => (
         <label key={k} className="capitalize">
           {k}

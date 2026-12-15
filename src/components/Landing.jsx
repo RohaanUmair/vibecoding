@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "./Link";
 import Image from "next/image";
+import { avatarPath } from "@/lib/avatars";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -70,8 +71,8 @@ export function Landing({ me, people }) {
             </span>
           </h1>
           <p className="intro">
-            Teach what you know, learn what you love. Connect with fellow
-            students and swap skills for free.
+            What if the skill you already know could pay for the skill you’ve
+            always wanted to learn?
           </p>
           <div className="flex gap-3 sm:gap-4 flex-wrap">
             <Link
@@ -93,7 +94,7 @@ export function Landing({ me, people }) {
                   className="rounded-full border-2 border-[#fffaf0]"
                   width={36}
                   height={36}
-                  src={`/people/${i}.jpg`}
+                  src={avatarPath(i)}
                   alt=""
                 />
               ))}

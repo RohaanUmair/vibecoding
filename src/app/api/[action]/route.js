@@ -1,7 +1,8 @@
 import { db, hash, student } from "@/lib/db.mjs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { recordActivity } from "@/lib/activity.mjs";
+import { recordActivity, reputation } from "@/lib/activity.mjs";
+import { avatarCount } from "@/lib/avatars";
 
 function check(valid, error, status = 400) {
   if (!valid) throw Response.json({ error }, { status });
@@ -45,8 +46,11 @@ function authenticate(action, b) {
   if (action === "register") {
     const name = text(b.name, "Name", 70, 2);
     return db
-      .prepare("INSERT INTO students(name,email,password) VALUES(?,?,?)")
-      .run(name, email, hash(b.password)).lastInsertRowid;
+      .prepare(
+        "INSERT INTO students(name,email,password,avatar) VALUES(?,?,?,?)",
+      )
+      .run(name, email, hash(b.password), number(b.avatar ?? 1, avatarCount))
+      .lastInsertRowid;
   }
   const p = db
     .prepare("SELECT id,password FROM students WHERE email=?")
@@ -76,7 +80,7 @@ function update(action, b, id) {
         text(b.department, "Department", 80, 2),
         number(b.semester, 20),
         text(b.bio, "Bio", 500),
-        number(b.avatar, 16, 0),
+        number(b.avatar, avatarCount),
         list(b.teach),
         list(b.learn),
         id,
@@ -105,6 +109,7 @@ function update(action, b, id) {
     }
     case "status": {
       const exchange = number(b.id);
+      const previous = b.status === "completed" ? reputation(id).badges : [];
       check(
         ["accepted", "rejected", "completed"].includes(b.status),
         "Invalid status.",
@@ -121,10 +126,17 @@ function update(action, b, id) {
         "This action is unavailable. Refresh to check the latest status.",
         403,
       );
-      if (b.status === "completed")
+      if (b.status === "completed") {
         db.prepare(
           "UPDATE lessons SET status='cancelled' WHERE exchange=? AND status='pending'",
         ).run(exchange);
+        return {
+          milestone: "exchange",
+          badges: reputation(id).badges.filter(
+            (badge) => !previous.includes(badge),
+          ),
+        };
+      }
       break;
     }
     default:
@@ -173,7 +185,10 @@ export async function POST(request, { params }) {
     } else {
       const id = student(token);
       check(id, "Please log in again.", 401);
-      db.transaction(() => update(action, body, id)).immediate();
+      const outcome = db
+        .transaction(() => update(action, body, id))
+        .immediate();
+      return Response.json({ ok: true, ...outcome });
     }
     return Response.json({ ok: true });
   } catch (error) {

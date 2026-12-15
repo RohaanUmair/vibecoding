@@ -98,12 +98,14 @@ export function recordActivity(action, b, id, { check, number, text }) {
       )
       .run(b.status, id, key, key);
     check(result.changes, "No pending invitation.", 403);
-    db.prepare(
-      `UPDATE circles SET status=CASE WHEN ?='declined' THEN 'declined'
+    const circle = db
+      .prepare(
+        `UPDATE circles SET status=CASE WHEN ?='declined' THEN 'declined'
    WHEN (SELECT count(*) FROM circle_members WHERE circle=? AND decision='accepted')=3 THEN 'active'
-   ELSE 'pending' END WHERE id=?`,
-    ).run(b.status, key, key);
-    return;
+   ELSE 'pending' END WHERE id=? RETURNING status`,
+      )
+      .get(b.status, key, key);
+    return circle.status === "active" ? { milestone: "circle" } : undefined;
   }
   const e = db
     .prepare("SELECT * FROM exchanges WHERE id=? AND (sender=? OR recipient=?)")

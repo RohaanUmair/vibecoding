@@ -1,5 +1,5 @@
-import { useState } from "react";
-import Link from "next/link";
+import { useState, useRef, useLayoutEffect, useId } from "react";
+import Link from "./Link";
 import {
   ArrowRight,
   Search,
@@ -7,6 +7,7 @@ import {
   GraduationCap,
   Network,
   Star,
+  X,
 } from "lucide-react";
 import { Avatar, form } from "./Profiles";
 import { groups, categoryOf } from "./Landing";
@@ -23,7 +24,7 @@ export function Identity({ p }) {
     </div>
   );
 }
-function Skills({ p }) {
+function Skills({ p, own = false }) {
   return (
     <div className="space-y-4">
       {["teach", "learn"].map((k) => (
@@ -32,12 +33,12 @@ function Skills({ p }) {
             {k === "teach" ? (
               <>
                 <GraduationCap size={17} />
-                Can teach
+                {own ? "I can teach" : "Can teach"}
               </>
             ) : (
               <>
                 <BookOpen size={17} />
-                Wants to learn
+                {own ? "I want to learn" : "Wants to learn"}
               </>
             )}
           </strong>
@@ -59,6 +60,7 @@ function Skills({ p }) {
 }
 function Reason({ p }) {
   if (!p.score) return null;
+  const first = p.name.split(" ")[0];
   return (
     <div
       className={
@@ -69,17 +71,28 @@ function Reason({ p }) {
       <strong>
         {p.score}% ·{" "}
         {p.score === 100
-          ? "Perfect match"
+          ? "You’re a perfect match!"
           : p.mutual
-            ? "Mutual match"
-            : "One-sided match"}
+            ? "You can teach each other"
+            : "A match in one direction"}
       </strong>
-      <div>
-        You teach: <b>{p.give.join(", ") || "No shared goal yet"}</b>
-      </div>
-      <div>
-        You learn: <b>{p.get.join(", ") || "No shared goal yet"}</b>
-      </div>
+      {!!p.give.length && (
+        <div>
+          You can teach {first} <b>{p.give.join(", ")}</b>.
+        </div>
+      )}
+      {!!p.get.length && (
+        <div>
+          You can learn <b>{p.get.join(", ")}</b> from {first}.
+        </div>
+      )}
+      {!p.mutual && (
+        <div>
+          {p.get.length
+            ? `${first} hasn’t asked for a skill you teach yet.`
+            : `${first} doesn’t list a skill you want to learn yet.`}
+        </div>
+      )}
     </div>
   );
 }
@@ -159,58 +172,118 @@ function Request({ p, me, exchanges, submit, busy, profile }) {
         Add a skill to send requests
       </Link>
     ) : null;
-  if (!open && !profile)
-    return (
-      <button className="btn primary compact" onClick={() => set(true)}>
+  return (
+    <>
+      <button
+        className="btn primary compact"
+        aria-haspopup="dialog"
+        onClick={() => set(true)}
+      >
         Request exchange
       </button>
-    );
-  return (
-    <form
-      className={profile ? "panel stack" : "stack w-full"}
-      onSubmit={form((data) =>
-        submit(
-          "request",
-          { ...data, recipient: p.id },
-          `Request sent to ${p.name}.`,
-          "/exchanges",
-        ),
-      )}
-    >
-      <h3>Request an exchange</h3>
-      <label>
-        You offer
-        <select name="offer" defaultValue={p.give[0]}>
-          {me.teach.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        You request
-        <select name="want" defaultValue={p.get[0]}>
-          {p.teach.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Message (optional)
-        <textarea
-          name="message"
-          maxLength={500}
-          placeholder="Introduce yourself and suggest a time…"
+      {open && (
+        <RequestDialog
+          p={p}
+          me={me}
+          submit={submit}
+          busy={busy}
+          dismiss={() => set(false)}
         />
-      </label>
-      <button disabled={busy} className="btn primary">
-        {busy ? "Sending…" : "Send request"}
-      </button>
-      {!profile && (
-        <button type="button" className="underline" onClick={() => set(false)}>
-          Cancel
-        </button>
       )}
-    </form>
+    </>
+  );
+}
+function RequestDialog({ p, me, submit, busy, dismiss }) {
+  const ref = useRef(null);
+  const title = useId();
+  const [error, setError] = useState("");
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      className="panel request-dialog"
+      ref={ref}
+      aria-labelledby={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) dismiss();
+      }}
+      onClick={(event) => {
+        if (!busy && event.target === event.currentTarget) dismiss();
+      }}
+    >
+      <form
+        className="stack"
+        onSubmit={form((data) =>
+          submit(
+            "request",
+            { ...data, recipient: p.id },
+            `Request sent to ${p.name}.`,
+            "/exchanges",
+            setError,
+          ),
+        )}
+      >
+        <div className="row gap-2">
+          <h3 id={title}>Request an exchange</h3>
+          <button
+            type="button"
+            className="p-2"
+            aria-label="Close request"
+            disabled={busy}
+            onClick={dismiss}
+          >
+            <X size={21} />
+          </button>
+        </div>
+        <Identity p={p} />
+        <label>
+          You offer
+          <select name="offer" defaultValue={p.give[0]}>
+            {me.teach.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          You request
+          <select name="want" defaultValue={p.get[0]}>
+            {p.teach.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Message (optional)
+          <textarea
+            name="message"
+            maxLength={500}
+            placeholder="Introduce yourself and suggest a time…"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-red-800">
+            {error}
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={dismiss}
+          >
+            Cancel
+          </button>
+          <button disabled={busy} className="btn primary">
+            {busy ? "Sending…" : "Send request"}
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 export function Partner({ p, featured = false, ...props }) {
@@ -219,7 +292,7 @@ export function Partner({ p, featured = false, ...props }) {
       {featured && (
         <strong className="inline text-sm">
           <Star size={18} fill="#ffdf7e" />
-          Best reciprocal match
+          Your top two-way match
         </strong>
       )}
       <Link href={"/profile/" + p.id}>
@@ -265,7 +338,7 @@ export function Marketplace(props) {
         <h2>{matches ? "Smart matches" : "Explore skills"}</h2>
         <p className="mt-2 max-w-3xl">
           {matches
-            ? "See who teaches what you want and wants what you teach. Each direction counts for half the score. Mutual matches come first."
+            ? "Your best matches teach what you want to learn and want to learn from you. At 100%, you cover every skill on each other’s wish list."
             : "Browse the whole community. Search by student or skill, then narrow your results by what students teach."}
         </p>
       </div>
@@ -372,7 +445,7 @@ export function Profile(props) {
         )}
         {p.bio && <p>{p.bio}</p>}
         <Reason p={p} />
-        <Skills p={p} />
+        <Skills p={p} own={own} />
         {own && (
           <Link href="/matches" className="inline">
             See my skill matches →

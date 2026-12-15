@@ -2,9 +2,9 @@
 import { useState, useContext, useTransition, useRef, useEffect } from "react";
 import { Toast } from "./Notifications";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import Link, { NavigationProgress } from "./Link";
+import styles from "./Navigation.module.css";
 import {
-  Infinity as Loop,
   ArrowRight,
   LogOut,
   Menu,
@@ -16,6 +16,8 @@ import {
   Network,
 } from "lucide-react";
 import { Landing } from "./Landing";
+import Features from "./Features";
+import Footer, { Brand } from "./Footer";
 import Circles from "./Circles";
 import { Account, Avatar, Edit } from "./Profiles";
 import { Marketplace, Profile } from "./Marketplace";
@@ -44,7 +46,7 @@ export default function App(props) {
   const [pending, startTransition] = useTransition();
   const busy = saving || pending;
   const notify = useContext(Toast);
-  async function submit(action, data, message, url) {
+  async function submit(action, data, message, url, onError) {
     if (busy) return;
     setBusy(true);
     try {
@@ -53,19 +55,21 @@ export default function App(props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!res.ok) throw new Error((await res.json()).error);
-      notify(message);
+      const result = await res.json();
+      if (!res.ok || !result.ok)
+        throw new Error(result.error || "Please try again.");
+      notify(message, false, result);
       startTransition(() => {
         if (url) router.replace(url);
         router.refresh();
       });
     } catch (e) {
-      notify(
+      const error =
         e instanceof TypeError
           ? "Unable to connect. Check your connection and retry."
-          : e.message,
-        true,
-      );
+          : e.message;
+      if (onError) onError(error);
+      else notify(error, true);
     } finally {
       setBusy(false);
     }
@@ -81,6 +85,7 @@ export default function App(props) {
       ]
     : [
         ["Explore skills", "/explore"],
+        ["Features", "/features"],
         ["How it works", "/#how"],
       ];
   return (
@@ -94,10 +99,7 @@ export default function App(props) {
         }}
       >
         <div className="wrap row relative">
-          <Link href="/" className="brand">
-            <Loop size={46} strokeWidth={3.2} />
-            SkillLoop
-          </Link>
+          <Brand />
           <nav
             ref={menu}
             id="navigation"
@@ -174,8 +176,10 @@ export default function App(props) {
           </div>
         </div>
       </header>
-      <main className={view === "home" ? "" : "wrap py-12"}>
+      {pending && <NavigationProgress />}
+      <main className={`${styles.page} ${view === "home" ? "" : "wrap py-12"}`}>
         {view === "home" && <Landing {...ctx} />}
+        {view === "features" && <Features me={me} />}
         {["register", "login"].includes(view) && <Account {...ctx} />}
         {view === "edit" && <Edit {...ctx} />}
         {view === "profile" && <Profile {...ctx} />}
@@ -184,6 +188,7 @@ export default function App(props) {
         {view === "circles" && <Circles {...ctx} />}
         {view === "exchanges" && <Exchanges {...ctx} />}
       </main>
+      <Footer compact={!!me} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import Link from "./Link";
 import { form } from "./Profiles";
 import { Star, CalendarDays } from "lucide-react";
 
@@ -22,10 +22,12 @@ function LocalTime({ starts }) {
   );
 }
 
-function Timeline({ e }) {
+function Timeline({ e, me }) {
   const done = e.status === "completed";
   const scheduled = e.lessons.some((l) => l.status === "confirmed");
-  const declined = e.lessons[0]?.status === "declined";
+  const declined = e.lessons.some((l) => l.status === "declined");
+  const proposed = e.lessons.some((l) => l.status === "pending");
+  const reviewed = e.reviews.some((r) => r.author === me.id);
   const steps = [["Requested", true]];
   if (e.status === "rejected") steps.push(["Rejected", true]);
   else
@@ -36,7 +38,7 @@ function Timeline({ e }) {
           ? "Scheduled"
           : done
             ? "Not scheduled"
-            : e.lessons.some((l) => l.status === "pending")
+            : proposed
               ? "Proposed"
               : declined
                 ? "Declined"
@@ -46,7 +48,7 @@ function Timeline({ e }) {
       ["Completed", done],
       [
         e.reviews.length ? `Reviewed (${e.reviews.length}/2)` : "Reviewed",
-        !!e.reviews.length,
+        reviewed,
       ],
     );
   return (
@@ -54,19 +56,29 @@ function Timeline({ e }) {
       aria-label="Exchange progress"
       className="flex text-[10px] sm:text-xs text-center font-semibold"
     >
-      {steps.map(([label, complete]) => (
-        <li key={label} className="flex-1 min-w-0">
+      {steps.map(([label, complete], index) => (
+        <li
+          key={label}
+          className="flex-1 min-w-0"
+          aria-current={
+            index === steps.findLastIndex((s) => s[1]) ? "step" : undefined
+          }
+        >
           <div
             className={
               "rounded-full h-2 mb-2 mx-0.5 " +
               (["Rejected", "Declined"].includes(label)
                 ? "bg-orange-400"
-                : complete
-                  ? "bg-emerald-600"
-                  : "bg-stone-200")
+                : label === "Proposed"
+                  ? "bg-amber-400"
+                  : complete
+                    ? "bg-emerald-600"
+                    : "bg-stone-200")
             }
           />
-          <span className={complete ? "" : "text-stone-500"}>{label}</span>
+          <span className={complete ? "font-extrabold" : "text-stone-600"}>
+            {label}
+          </span>
           {complete && <span className="sr-only"> reached</span>}
         </li>
       ))}
@@ -281,7 +293,14 @@ export function Progress(props) {
   const mine = e.reviews.find((r) => r.author === me.id);
   return (
     <>
-      <Timeline e={e} />
+      <Timeline e={e} me={me} />
+      {e.status === "accepted" &&
+        !e.lessons.some((l) => ["pending", "confirmed"].includes(l.status)) && (
+          <p className="text-sm">
+            Choose a time together, or mark the exchange complete if you’ve
+            already met.
+          </p>
+        )}
       {e.lessons.map((l) => (
         <Lesson key={l.id} {...props} lesson={l} />
       ))}
