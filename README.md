@@ -2,6 +2,25 @@
 
 **Trade skills, not money.** SkillLoop connects students who can teach each other without payments. Built for AIRICE '26 — Air University Karachi Campus.
 
+## Quick start for hackathon judges
+
+Install Git and [Node.js 24 LTS](https://nodejs.org/) (includes npm). Then run:
+
+```sh
+git clone https://github.com/RohaanUmair/vibecoding.git
+cd vibecoding
+npm ci
+npm run db:init
+npm run dev
+```
+
+Open [localhost:3000/login](http://localhost:3000/login) and select **Log in as Maya**. If port 3000 is busy, use the local URL printed in the terminal.
+
+- Open **Smart matches** to see Maya’s 100% match with Alex.
+- Open **Skill Circles** to try the three-way exchange with Iris and Kai. See the [demo walkthrough](#demo) for all four accounts.
+
+The database initializes locally with sample data. No `.env` file, API keys or separate database server are required. If npm needs to compile `better-sqlite3`, install Python 3, make and a C++ compiler.
+
 ## Features
 
 | Page                                                    | What students can do                                                                                                                                                                                                          |
@@ -23,18 +42,6 @@ The responsive interface includes navigation counts, request dialogs with option
 - Next.js 16 App Router, React 19, JavaScript and JSX. Server components load page data; Next.js route handlers validate writes.
 - Tailwind CSS 4, CSS modules, Lucide icons and locally hosted Manrope fonts and cartoon avatars.
 - Node.js with `better-sqlite3` and SQLite in WAL mode. Parameterized queries, transactions and database constraints protect exchange state. No external services are required at runtime.
-
-## Run locally
-
-Use Node.js 24 LTS and npm. Run from the project root:
-
-```sh
-npm ci
-npm run db:init
-npm run dev
-```
-
-Open [localhost:3000](http://localhost:3000). No API keys or separate database server are needed. If a native `better-sqlite3` binary is unavailable, npm needs Python 3, make and a C++ compiler.
 
 ## Demo
 
