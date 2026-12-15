@@ -1,6 +1,7 @@
 import { db, hash, student } from "@/lib/db.mjs";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { recordActivity } from "@/lib/activity.mjs";
 
 function check(valid, error, status = 400) {
   if (!valid) throw Response.json({ error }, { status });
@@ -60,6 +61,12 @@ function authenticate(action, b) {
 }
 function update(action, b, id) {
   switch (action) {
+    case "circle":
+    case "vote":
+    case "lesson":
+    case "respond":
+    case "review":
+      return recordActivity(action, b, id, { check, number, text });
     case "profile":
       db.prepare(
         "UPDATE students SET name=?,university=?,department=?,semester=?,bio=?,avatar=?,teach=?,learn=? WHERE id=?",
@@ -114,6 +121,10 @@ function update(action, b, id) {
         "This action is unavailable. Refresh to check the latest status.",
         403,
       );
+      if (b.status === "completed")
+        db.prepare(
+          "UPDATE lessons SET status='cancelled' WHERE exchange=? AND status='pending'",
+        ).run(exchange);
       break;
     }
     default:

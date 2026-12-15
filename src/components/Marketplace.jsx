@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Avatar, form } from "./Profiles";
 import { groups, categoryOf } from "./Landing";
+import { Progress, Confirmed, Reputation } from "./Progress";
 
 const states = ["pending", "accepted", "rejected", "completed"];
 function Skills({ p }) {
@@ -134,7 +135,15 @@ export function Marketplace({ view, people, me, category }) {
     </section>
   );
 }
-export function Profile({ me, target, people, exchanges, busy, submit }) {
+export function Profile({
+  me,
+  target,
+  people,
+  exchanges,
+  busy,
+  submit,
+  reputation,
+}) {
   const own = me?.id === target;
   const p = own ? me : people.find((x) => x.id === target);
   const active = exchanges.some(
@@ -158,6 +167,7 @@ export function Profile({ me, target, people, exchanges, busy, submit }) {
           </Link>
         )}
       </section>
+      <Reputation data={reputation} />
       {!own &&
         (!me ? (
           <Link className="btn primary" href="/login">
@@ -226,7 +236,7 @@ function Activity({ items, people, me, busy, submit }) {
     const act = (status) =>
       submit("status", { id: e.id, status }, "Exchange " + status);
     return (
-      <article key={e.id} className="panel stack">
+      <article key={e.id} id={"exchange-" + e.id} className="panel stack">
         <div className="row flex-wrap gap-2">
           <Link href={"/profile/" + p.id}>
             <Identity p={p} />
@@ -240,6 +250,7 @@ function Activity({ items, people, me, busy, submit }) {
           <b>{incoming ? e.offer : e.want}</b>
         </div>
         {e.message && <p>{e.message}</p>}
+        <Progress e={e} me={me} busy={busy} submit={submit} />
         {incoming && e.status === "pending" && (
           <div className="flex gap-3">
             <button
@@ -326,6 +337,7 @@ export function Dashboard(props) {
           </div>
         ))}
       </div>
+      <Confirmed {...props} />
       <div className="row mt-6">
         <h3>Recommended partners</h3>
         <Link className="inline" href="/matches">

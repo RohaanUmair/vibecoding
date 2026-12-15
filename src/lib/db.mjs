@@ -189,6 +189,52 @@ db.transaction(() => {
   db.pragma("user_version = 1");
 }).immediate();
 
+db.transaction(() => {
+  if (db.pragma("user_version", { simple: true }) >= 2) return;
+  db.exec(`
+    CREATE TABLE circles(
+      id INTEGER PRIMARY KEY, trio TEXT NOT NULL UNIQUE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','declined')));
+    CREATE TABLE circle_members(
+      circle INTEGER NOT NULL REFERENCES circles, student INTEGER NOT NULL REFERENCES students,
+      position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 2), skill TEXT NOT NULL,
+      decision TEXT NOT NULL CHECK(decision IN ('pending','accepted','declined')),
+      PRIMARY KEY(circle,student), UNIQUE(circle,position));
+    CREATE TABLE lessons(
+      id INTEGER PRIMARY KEY, exchange INTEGER NOT NULL REFERENCES exchanges,
+      proposer INTEGER NOT NULL REFERENCES students, starts INTEGER NOT NULL, minutes INTEGER NOT NULL,
+      mode TEXT NOT NULL, place TEXT NOT NULL, notes TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','confirmed','declined','cancelled')));
+    CREATE UNIQUE INDEX pending_lesson ON lessons(exchange) WHERE status='pending';
+    CREATE TABLE reviews(
+      exchange INTEGER NOT NULL REFERENCES exchanges, author INTEGER NOT NULL REFERENCES students,
+      recipient INTEGER NOT NULL REFERENCES students, stars INTEGER NOT NULL CHECK(stars BETWEEN 1 AND 5),
+      feedback TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(exchange,author), CHECK(author!=recipient));
+  `);
+  const insert =
+    db.prepare(`INSERT INTO students(email,password,name,university,department,semester,bio,teach,learn)
+    VALUES(?,?,?,'Westbridge University',?,4,?,?,?) ON CONFLICT(email) DO NOTHING`);
+  insert.run(
+    "iris@skillloop.test",
+    hash("SkillLoop123"),
+    "Iris Shah",
+    "Engineering",
+    "I build small robots and want to design their control panels.",
+    '["Robotics"]',
+    '["Figma"]',
+  );
+  insert.run(
+    "kai@skillloop.test",
+    hash("SkillLoop123"),
+    "Kai Reyes",
+    "Computer Science",
+    "I teach Python and want to bring my programs into the physical world.",
+    '["Python"]',
+    '["Robotics"]',
+  );
+  db.pragma("user_version = 2");
+}).immediate();
+
 export function student(token) {
   return db
     .prepare("SELECT student FROM sessions WHERE token=? AND expires>?")

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { db, profiles, student } from "@/lib/db.mjs";
+import { profiles, student } from "@/lib/db.mjs";
+import { circlesFor, exchangesFor, reputation } from "@/lib/activity.mjs";
 import { rank } from "@/lib/matches";
 import App from "@/components/App";
 
@@ -24,6 +25,7 @@ export default async function Page({ params, searchParams }) {
       "edit",
       "dashboard",
       "matches",
+      "circles",
       "exchanges",
     ].includes(view)
   )
@@ -41,13 +43,10 @@ export default async function Page({ params, searchParams }) {
     me = all.find((p) => p.id === id) || null;
   const target = Number(path[1] || id);
   if (view === "profile" && !all.some((p) => p.id === target)) notFound();
-  const exchanges = id
-    ? db
-        .prepare(
-          "SELECT * FROM exchanges WHERE sender=? OR recipient=? ORDER BY updated DESC,id DESC",
-        )
-        .all(id, id)
-    : [];
+  const exchanges =
+    id && ["dashboard", "exchanges", "profile"].includes(view)
+      ? exchangesFor(id)
+      : [];
   return (
     <App
       key={path.join("/") + JSON.stringify(query)}
@@ -55,6 +54,8 @@ export default async function Page({ params, searchParams }) {
       people={rank(me, all)}
       me={me}
       target={target}
+      circles={view === "circles" ? circlesFor(id, all) : null}
+      reputation={view === "profile" ? reputation(target) : null}
       exchanges={exchanges}
       category={String(query.category || "")}
     />

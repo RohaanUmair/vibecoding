@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Infinity as Loop, ArrowRight, LogOut, Menu, X } from "lucide-react";
 import { Landing } from "./Landing";
+import Circles from "./Circles";
 import { Account, Avatar, Edit } from "./Profiles";
 import { Marketplace, Profile, Dashboard, Exchanges } from "./Marketplace";
 
@@ -43,6 +44,7 @@ export default function App(props) {
         ["Dashboard", "/dashboard"],
         ["Explore", "/explore"],
         ["Smart matches", "/matches"],
+        ["Skill Circles", "/circles"],
         ["My exchanges", "/exchanges"],
       ]
     : [
@@ -109,6 +111,7 @@ export default function App(props) {
         {view === "profile" && <Profile {...ctx} />}
         {["explore", "matches"].includes(view) && <Marketplace {...ctx} />}
         {view === "dashboard" && <Dashboard {...ctx} />}
+        {view === "circles" && <Circles {...ctx} />}
         {view === "exchanges" && <Exchanges {...ctx} />}
       </main>
     </>

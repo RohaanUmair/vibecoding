@@ -80,7 +80,7 @@ export function Account({ view, busy, submit }) {
         <>
           <hr />
           <h3>Try a demo account</h3>
-          {["Maya", "Alex"].map((name, i) => (
+          {["Maya", "Alex", "Iris", "Kai"].map((name, i) => (
             <button
               key={name}
               disabled={busy}
@@ -92,7 +92,7 @@ export function Account({ view, busy, submit }) {
                 })
               }
             >
-              <Avatar p={{ name, avatar: i + 1 }} size={30} />
+              <Avatar p={{ name, avatar: i < 2 ? i + 1 : 0 }} size={30} />
               Log in as {name}
             </button>
           ))}
