@@ -21,6 +21,8 @@
 /build
 
 # misc
+/data/
+*.sqlite*
 .DS_Store
 *.pem
 

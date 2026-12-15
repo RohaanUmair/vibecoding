@@ -1,26 +1,363 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #201f1d;
+  --paper: #fffbf2;
+  --accent: #ff7045;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Manrope Variable", sans-serif;
+  font-weight: 550;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.wrap {
+  width: min(1180px, 89%);
+  margin: auto;
+}
+header {
+  border-bottom: 1.5px solid var(--ink);
+  padding: 21px 0;
+}
+.row,
+nav,
+.brand,
+.inline,
+.btn,
+.eyebrow,
+.art span {
+  display: flex;
+  align-items: center;
+}
+.row {
+  justify-content: space-between;
+}
+.brand {
+  font-weight: 850;
+  font-size: 29px;
+  letter-spacing: -1.6px;
+  gap: 6px;
+}
+.brand svg {
+  color: #fa6133;
+}
+nav {
+  gap: 36px;
+  font-weight: 700;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+nav a:hover,
+.active,
+.inline:hover {
+  color: #c8411a;
+}
+.btn,
+.tile,
+.art span,
+.panel {
+  border: 1.8px solid var(--ink);
+  background: white;
+  box-shadow: 3px 3px var(--ink);
+}
+.btn {
+  border-radius: 100px;
+  justify-content: center;
+  padding: 15px 25px;
+  gap: 10px;
+  line-height: 1.4;
+  font-weight: 800;
+  transition: 0.15s;
+}
+.primary {
+  background: var(--accent);
+}
+.compact {
+  padding: 11px 21px;
+  box-shadow: 2px 2px var(--ink);
+  font-size: 15px;
+}
+.btn:hover,
+.tile:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: 4px 5px var(--ink);
+}
+.btn:active,
+.tile:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2%;
+  padding: clamp(54px, 5.6vw, 86px) 0;
+}
+.eyebrow {
+  display: inline-flex;
+  gap: 8px;
+  border: 1.5px solid;
+  border-radius: 99px;
+  padding: 6px 14px;
+  background: #ffdf7e;
+  font-size: 13px;
+  font-weight: 800;
+}
+h1,
+h2,
+h3 {
+  font-weight: 820;
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+h1 {
+  font-size: clamp(56px, 6.65vw, 92px);
+  line-height: 1.045;
+  letter-spacing: -0.068em;
+  margin: 22px 0 32px;
+}
+h1 span {
+  position: relative;
+  color: #fa6436;
+}
+h1 svg {
+  width: 92%;
+  position: absolute;
+  left: 1%;
+  bottom: -6%;
+  transform: rotate(-1deg);
+}
+em {
+  font-style: normal;
+}
+p {
+  color: #58554f;
+  line-height: 1.65;
+}
+.intro {
+  font-size: clamp(17px, 1.4vw, 20px);
+  max-width: 485px;
+  margin: 0 0 29px;
+}
+.art {
+  position: relative;
+  container-type: inline-size;
+}
+.art img {
+  width: 100%;
+}
+.art span {
+  position: absolute;
+  font-weight: 800;
+  gap: 1.5cqw;
+  padding: 1.9cqw 3.6cqw;
+  border-radius: 2.7cqw;
+  font-size: 3.6cqw;
+  line-height: 1.4;
+  border-width: 2px;
+}
+.art span:first-of-type {
+  top: 51%;
+  left: 3%;
+  transform: rotate(-7deg);
+}
+.art span:last-child {
+  top: 33%;
+  right: 15%;
+  transform: rotate(7deg);
+}
+.art span svg {
+  width: 4.8cqw;
+  height: 4.8cqw;
+  color: #784ed5;
+}
+.art span:first-of-type svg {
+  color: #078365;
+}
+.categories {
+  border-block: 1.5px solid;
+  background: #fffefa;
+  padding: 44px 0 58px;
+}
+h2 {
+  font-size: clamp(26px, 2.5vw, 36px);
+}
+h3 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.inline {
+  gap: 7px;
+  font-weight: 800;
+}
+.tile {
+  border-radius: 18px;
+  position: relative;
+  padding: 21px;
+  display: grid;
+  gap: 20px;
+  font-size: 18px;
+  font-weight: 800;
+  transition: 0.2s;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+  gap: 22px;
+}
+.panel {
+  border-radius: 20px;
+  padding: clamp(18px, 2.1vw, 32px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.chip {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 13px;
+  background: #ffedb4;
+}
+.teach,
+.accepted {
+  background: #cef0df;
+}
+.learn,
+.completed {
+  background: #e7dcff;
+}
+.rejected {
+  background: #ffdbd1;
+}
+input,
+textarea,
+select {
+  border: 1.5px solid;
+  border-radius: 12px;
+  width: 100%;
+  padding: 12px;
+  background: white;
+  font: inherit;
+  font-weight: 500;
+}
+label {
+  font-weight: 750;
+  display: grid;
+  gap: 7px;
+}
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  padding: 16px 26px;
+  border-radius: 14px;
+  z-index: 20;
+  width: max-content;
+  max-width: 90%;
+}
+@media (max-width: 1023px) {
+  nav {
+    display: none;
+  }
+  nav.open {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 21px);
+    background: white;
+    border: 1px solid;
+    padding: 24px;
+    z-index: 10;
+    border-radius: 16px;
+  }
+  .btn {
+    padding: 12px 17px;
+    font-size: 14px;
+    gap: 6px;
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (max-width: 800px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 34px;
+    padding: 44px 0;
+  }
+  .art {
+    max-width: 490px;
+    margin: auto;
+  }
+  h1 {
+    font-size: clamp(54px, 12.6vw, 80px);
+  }
+  .intro {
+    max-width: 560px;
+  }
+  .categories {
+    padding: 32px 0;
+  }
+  .tile {
+    padding: 16px;
+  }
+}
+@media (max-width: 540px) {
+  header {
+    padding: 16px 0;
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 21px;
+    letter-spacing: -1px;
+    gap: 3px;
+  }
+  .brand svg {
+    width: 32px;
+  }
+  .compact svg {
+    display: none;
+  }
+  .btn {
+    font-size: 13px;
+    padding: 12px 13px;
+  }
+  .compact {
+    padding: 9px 11px;
+  }
+  .wrap {
+    width: 91%;
+  }
+  .inline {
+    font-size: 14px;
+  }
+  .categories h2 {
+    font-size: 23px;
+  }
+  header .row > div {
+    gap: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .compact {
+    display: none;
+  }
+  .hero .btn {
+    padding: 10px;
+    font-size: 12px;
+  }
 }

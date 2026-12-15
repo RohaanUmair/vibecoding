@@ -1,38 +1,47 @@
-# vibecoding
+# SkillLoop
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+**Trade skills, not money.** A student skill marketplace built with Next.js App Router, JavaScript, Tailwind CSS and SQLite.
 
-## Getting Started
+## Run locally
 
-First, run the development server:
+Use Node.js 24 LTS and npm. Run from the project root:
 
-```bash
+```sh
+npm ci
+npm run db:init
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). No API keys or separate database server are needed. If a native `better-sqlite3` binary is unavailable, npm needs Python 3, make and a C++ compiler.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Demo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Choose a demo button on `/login` or enter these credentials:
 
-## Learn More
+| Student     | Email               | Password     |
+| ----------- | ------------------- | ------------ |
+| Maya Chen   | maya@skillloop.test | SkillLoop123 |
+| Alex Rivera | alex@skillloop.test | SkillLoop123 |
 
-To learn more about Next.js, take a look at the following resources:
+1. Log in as Maya. Open **Smart matches** and select Alex, a 100% match.
+2. Offer UI Design for Python, add a meeting suggestion and send the request.
+3. In a private browser window, log in as Alex. Open **My exchanges → Incoming** and accept.
+4. Refresh Maya’s exchanges. Either student can mark an accepted exchange completed. Only the recipient can accept or reject a pending request. A pair can have one pending or accepted exchange at a time.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data and matching
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`npm run db:init` and `npm run seed` use the same idempotent initializer as the app. First use creates `data/skillloop.sqlite`, 16 fictional profiles and seven sample exchanges. Rerunning preserves edits and sessions. Use a writable persistent disk. To try a separate demo database, run `SKILLLOOP_DB=data/demo.sqlite npm run dev` on macOS/Linux.
 
-## Deploy on Vercel
+Edit skills as comma-separated names. Matching ignores case and surrounding spaces. Each direction earns up to 50 points based on the proportion of that student's desired skills covered by the other student. Empty lists earn zero. Mutual matches sort ahead of one-way matches, then by score. Category filters use offered skill names.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Pages load data on the server. POST handlers under `/api/[action]` validate mutations. Passwords use salted scrypt. Random, HTTP-only session cookies expire after seven days and use the Secure flag over HTTPS. Demo credentials are public; use this seed for demonstrations.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Checks and production
+
+```sh
+npm run lint
+npm run build
+npm start
+```
+
+Fonts and portrait thumbnails are served locally. Demo portraits: [Random User](https://randomuser.me/photos).
